@@ -45,8 +45,11 @@ class FaceDetector:
             self.last_transform = None
             return None
 
-        if result.facial_transformation_matrixes:
-            self.last_transform = np.array(result.facial_transformation_matrixes[0])
+        self.last_transform = (
+            np.array(result.facial_transformation_matrixes[0])
+            if result.facial_transformation_matrixes
+            else None
+        )
 
         return np.array(
             [[p.x, p.y, p.z] for p in result.face_landmarks[0]],
