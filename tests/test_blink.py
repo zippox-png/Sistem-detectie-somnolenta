@@ -24,10 +24,28 @@ def test_single_closed_frame_is_noise():
     assert len(d.blinks) == 0
 
 
-def test_long_closure_reports_long_duration():
-    d = BlinkDetector(min_frames=2)
+def test_long_closure_is_not_a_blink():
+    d = BlinkDetector(min_frames=2, max_blink_s=1.0)
+    events = feed(d, [0.3] + [0.05] * 60 + [0.3])   # ~2 s ochi inchisi
+    assert all(e is None for e in events)
+    assert len(d.blinks) == 0
+    assert len(d.long_closures) == 1
+    assert d.long_closures[0][1] > 1.5
+
+
+def test_long_closure_does_not_spoil_mean_duration():
+    d = BlinkDetector(min_frames=2, max_blink_s=1.0)
+    normal = [0.3] * 20 + [0.05] * 5 + [0.3] * 5        # clipire de ~170 ms
+    feed(d, normal * 4 + [0.05] * 90 + [0.3] * 5)       # + o inchidere de 3 s
+    assert len(d.blinks) == 4
+    assert d.mean_duration < 0.25
+
+
+def test_long_closures_leave_the_window():
+    d = BlinkDetector(window_s=60.0)
     feed(d, [0.3] + [0.05] * 60 + [0.3])
-    assert d.mean_duration > 1.5
+    d.update(0.3, 100.0)
+    assert len(d.long_closures) == 0
 
 
 def test_closed_duration_while_eyes_are_closed():

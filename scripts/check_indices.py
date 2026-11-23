@@ -8,7 +8,6 @@ import cv2
 from src.capture.camera import Camera
 from src.features.ear import LEFT_EYE, RIGHT_EYE
 from src.features.geometry import to_pixels
-from src.features.head_pose import POSE_INDICES
 from src.features.mar import LOWER_LIP, MOUTH_LEFT, MOUTH_RIGHT, UPPER_LIP
 from src.landmarks.face_detector import FaceDetector
 
@@ -16,7 +15,6 @@ GROUPS = [
     (RIGHT_EYE, (0, 255, 0)),
     (LEFT_EYE, (255, 200, 0)),
     ([UPPER_LIP, LOWER_LIP, MOUTH_LEFT, MOUTH_RIGHT], (0, 0, 255)),
-    (POSE_INDICES, (0, 255, 255)),
 ]
 
 

@@ -1,14 +1,7 @@
 import numpy as np
 import pytest
 
-from src.features.head_pose import (
-    MODEL_POINTS,
-    POSE_INDICES,
-    estimate_head_pose,
-    pose_from_mediapipe_matrix,
-)
-
-W, H = 640, 480
+from src.features.head_pose import FLIP, pose_from_mediapipe_matrix
 
 
 def rot_x(a):
@@ -26,26 +19,21 @@ def rot_z(a):
     return np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
 
 
-def project(pitch, yaw, roll):
-    R = rot_z(roll) @ rot_y(yaw) @ rot_x(pitch)
-    cam = (R @ MODEL_POINTS.T).T + np.array([0, 0, 900.0])
-    u = W * cam[:, 0] / cam[:, 2] + W / 2
-    v = W * cam[:, 1] / cam[:, 2] + H / 2
-    points = np.zeros((478, 2))
-    points[POSE_INDICES] = np.stack([u, v], axis=1)
-    return points, R
-
-
-@pytest.mark.parametrize("pitch,yaw,roll", [(0, 0, 0), (15, 0, 0), (-10, 25, 0), (5, -30, 8)])
-def test_solvepnp_recovers_known_angles(pitch, yaw, roll):
-    points, _ = project(pitch, yaw, roll)
-    result = estimate_head_pose(points, W, H)
-    assert result == pytest.approx((pitch, yaw, roll), abs=0.5)
-
-
-def test_mediapipe_matrix_conversion_matches():
-    _, R_cv = project(12, -20, 6)
-    flip = np.diag([1.0, -1.0, -1.0])
+def mediapipe_matrix(pitch, yaw, roll, scale=1.0, translation=(0.0, 0.0, -40.0)):
+    """Matrice 4x4 ca de la FaceLandmarker pentru o rotatie cunoscuta (in conventia OpenCV)."""
+    R_cv = rot_z(roll) @ rot_y(yaw) @ rot_x(pitch)
     matrix = np.eye(4)
-    matrix[:3, :3] = 1.0 * (flip @ R_cv @ flip)
-    assert pose_from_mediapipe_matrix(matrix) == pytest.approx((12, -20, 6), abs=0.01)
+    matrix[:3, :3] = scale * (FLIP @ R_cv @ FLIP)
+    matrix[:3, 3] = translation
+    return matrix
+
+
+@pytest.mark.parametrize("pitch,yaw,roll", [(0, 0, 0), (15, 0, 0), (-10, 25, 0), (12, -20, 6)])
+def test_mediapipe_matrix_recovers_known_angles(pitch, yaw, roll):
+    result = pose_from_mediapipe_matrix(mediapipe_matrix(pitch, yaw, roll))
+    assert result == pytest.approx((pitch, yaw, roll), abs=0.01)
+
+
+def test_scale_in_matrix_is_ignored():
+    result = pose_from_mediapipe_matrix(mediapipe_matrix(8, -15, 4, scale=2.5))
+    assert result == pytest.approx((8, -15, 4), abs=0.01)
