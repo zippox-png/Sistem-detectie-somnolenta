@@ -31,6 +31,11 @@ class Perclos:
 
         return self.value
 
+    def skip(self, timestamp):
+        """Cadru exclus din calcul (ex. in timpul unui cascat): timpul pana la
+        urmatorul cadru valid nu se numara nici ca deschis, nici ca inchis."""
+        self._prev_ts = None
+
     @property
     def value(self):
         if self._total_time <= 0:

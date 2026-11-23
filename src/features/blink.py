@@ -2,11 +2,23 @@ from collections import deque
 
 
 class BlinkDetector:
-    def __init__(self, ear_threshold=0.21, min_frames=2, window_s=60.0):
+    """Detecteaza clipirile din EAR.
+
+    O inchidere de cel putin `min_frames` cadre e:
+    - o CLIPIRE, daca dureaza cel mult `max_blink_s` secunde
+    - o INCHIDERE LUNGA (microsomn / ochi inchisi voit), daca dureaza mai mult.
+      Acestea NU intra in rata si durata medie a clipirilor: altfel o singura
+      inchidere de 3 s ar strica media clipirilor timp de un minut.
+      Sunt numarate separat in `long_closures`.
+    """
+
+    def __init__(self, ear_threshold=0.21, min_frames=2, window_s=60.0, max_blink_s=1.0):
         self.ear_threshold = ear_threshold
         self.min_frames = min_frames
         self.window_s = window_s
-        self.blinks = deque()
+        self.max_blink_s = max_blink_s
+        self.blinks = deque()          # (timestamp, durata) clipiri normale
+        self.long_closures = deque()   # (timestamp, durata) inchideri mai lungi de max_blink_s
         self._closed_frames = 0
         self._closed_start = None
         self._first_ts = None
@@ -27,8 +39,11 @@ class BlinkDetector:
         else:
             if self._closed_frames >= self.min_frames:
                 duration = timestamp - self._closed_start
-                self.blinks.append((timestamp, duration))
-                finished_blink = duration
+                if duration <= self.max_blink_s:
+                    self.blinks.append((timestamp, duration))
+                    finished_blink = duration
+                else:
+                    self.long_closures.append((timestamp, duration))
             self._reset_closure()
 
         self._purge(timestamp)
@@ -39,8 +54,9 @@ class BlinkDetector:
         self._closed_start = None
 
     def _purge(self, now):
-        while self.blinks and self.blinks[0][0] < now - self.window_s:
-            self.blinks.popleft()
+        for events in (self.blinks, self.long_closures):
+            while events and events[0][0] < now - self.window_s:
+                events.popleft()
 
     @property
     def closed_duration(self):
