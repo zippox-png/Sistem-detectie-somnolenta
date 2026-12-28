@@ -31,7 +31,7 @@ FOLDS=(
     "Fold5_part2 1loOQE1-hoNM5dIOjXHI2Ss5NjjoPZcX6"
 )
 
-mkdir -p "$WORK/done" "$OUT"
+mkdir -p "$WORK/done" "$WORK/videos" "$OUT"
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 
 for entry in "${FOLDS[@]}"; do
@@ -52,6 +52,7 @@ for entry in "${FOLDS[@]}"; do
         # descarcarea se reia de unde a ramas daca e intrerupta
         .venv/bin/gdown --continue "https://drive.google.com/uc?id=$id" -O "$zip"
         log "$name: dezarhivez ($(du -h "$zip" | cut -f1))"
+        rm -rf "$videos.tmp"   # ramas de la o dezarhivare intrerupta
         unzip -q "$zip" -d "$videos.tmp"
         mv "$videos.tmp" "$videos"
         rm -f "$zip"

@@ -26,7 +26,8 @@ PAUSE_MS = 100
 def _default_beep(frequency, duration_ms):
     if winsound is not None:
         winsound.Beep(frequency, duration_ms)
-
+#normal asta blocheaza ecran ul
+#solutie - thread separat
 
 class SoundPlayer:
     def __init__(self, beep=_default_beep, sounds=None):
@@ -37,6 +38,8 @@ class SoundPlayer:
         self.muted = False
         # daemon=True: thread-ul se opreste singur cand se inchide programul
         self._thread = threading.Thread(target=self._worker, daemon=True)
+        # thread-ul se porneste imediat, ca sa nu piarda primul sunet
+        # se opreste cand opresti si programul (daemon=True)
         self._thread.start()
 
     def play(self, alert_type):
@@ -47,7 +50,7 @@ class SoundPlayer:
         try:
             self._queue.put_nowait(alert_type)
             return True
-        except queue.Full:
+        except queue.Full: #eroarea daca de put_nowait daca e plina coada
             return False
 
     def toggle_mute(self):
@@ -59,9 +62,9 @@ class SoundPlayer:
             self._queue.put(None, timeout=1.0)   # None = semnal de oprire
         except queue.Full:
             pass
-        self._thread.join(timeout=2.0)
+        self._thread.join(timeout=2.0) #asteapta 2 secunde sa se opreasca thread-ul 
 
-    def _worker(self):
+    def _worker(self): #threadul separat care asteapta sunete in coada si le reda
         while True:
             alert_type = self._queue.get()       # asteapta pana vine un sunet
             if alert_type is None:
